@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-#   ARASAKA BRIDGE // desinstalador
+#   Ponte: desinstalador
 #   Uso: ./uninstall.sh          remove o app (mantem seus containers)
 #        ./uninstall.sh --tudo   remove tambem containers e configuracoes
 #   Wine, Flatpak e Vinegar NAO sao removidos (podem ser usados por outros apps).
@@ -9,7 +9,7 @@ set -uo pipefail
 APP_ID=arasaka-bridge
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}/$APP_ID"
 APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
-R=$'\e[38;2;227;18;31m'; B=$'\e[1m'; N=$'\e[0m'
+R=$'\e[38;2;240;143;168m'; B=$'\e[1m'; N=$'\e[0m'
 ok() { printf '   %s■%s %s\n' "$R" "$N" "$*"; }
 
 ALL=0
@@ -38,4 +38,4 @@ else
   printf '   Seus containers continuam em %s\n' "$DATA/containers"
 fi
 update-desktop-database -q "$APPS" 2>/dev/null
-printf '\n%s%s ■ ARASAKA BRIDGE REMOVIDO%s\n\n' "$R" "$B" "$N"
+printf '\n%s%s ■ Ponte: removido%s\n\n' "$R" "$B" "$N"

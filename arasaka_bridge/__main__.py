@@ -1,5 +1,5 @@
 """
-ARASAKA BRIDGE // ponto de entrada.
+Ponte: ponto de entrada.
 
   arasaka-bridge                      abre a interface
   arasaka-bridge arquivo.exe          abre a interface ja pedindo onde executar
@@ -16,7 +16,7 @@ def launch(slug: str, target: str) -> int:
     cfg = core.Config()
     c = core.get_container(slug)
     if not c:
-        print(f"container '{slug}' nao encontrado", file=sys.stderr)
+        print(f"container '{slug}' não encontrado", file=sys.stderr)
         return 1
     app = next((a for a in c.apps() if a.target == target), core.App(os.path.basename(target), target))
     cmd = core.cmd_launch_app(cfg, c, app)

@@ -1,5 +1,5 @@
 """
-ARASAKA BRIDGE // nucleo.
+Ponte: nucleo.
 
 Tudo que nao e interface: configuracao, containers Wine (prefixos),
 descoberta de programas, montagem de comandos, checagem do sistema e
@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 APP_ID = "arasaka-bridge"
-APP_NAME = "ARASAKA BRIDGE"
+APP_NAME = "Ponte"
 VERSION = "1.0.0"
 
 # Modo demonstracao: roda a interface sem Wine (ex.: no Windows, para testes).
@@ -319,9 +319,9 @@ WINETRICKS_VERBS = [
     ("vkd3d", "VKD3D: DirectX 12 sobre Vulkan", False),
     ("dotnet48", ".NET Framework 4.8 (demora, ~15 min)", False),
     ("dotnetdesktop8", ".NET 8 Desktop Runtime", False),
-    ("gdiplus", "GDI+ (apps com graficos antigos)", False),
+    ("gdiplus", "GDI+ (apps com gráficos antigos)", False),
     ("vcrun2010", "Visual C++ 2010", False),
-    ("xact", "XACT (audio de jogos antigos)", False),
+    ("xact", "XACT (áudio de jogos antigos)", False),
     ("mfc140", "MFC 14 (apps com interface MFC)", False),
     ("win10", "Reportar Windows 10 para os apps", True),
 ]
@@ -350,7 +350,7 @@ def cmd_init(cfg: Config, c: Container, extra_verbs: list[str]) -> list[Command]
 def cmd_run_file(cfg: Config, c: Container, path: str, args: str = "") -> Command:
     p = Path(path)
     if DEMO:
-        return demo_command(f"executar {p.name}", [f"[{c.name}] iniciando {p.name}...", "instalador em execucao",
+        return demo_command(f"executar {p.name}", [f"[{c.name}] iniciando {p.name}...", "instalador em execução",
                                                     "processo finalizado"], 2)
     ext = p.suffix.lower()
     w = wine_bin(cfg)
@@ -390,12 +390,12 @@ def cmd_winetricks(cfg: Config, c: Container, verbs: list[str]) -> Command:
 
 
 TOOLS = {
-    "winecfg": ("CONFIGURAR WINE", ["winecfg"]),
-    "regedit": ("REGISTRO", ["regedit"]),
-    "taskmgr": ("GERENCIADOR DE TAREFAS", ["taskmgr"]),
-    "control": ("PAINEL DE CONTROLE", ["control"]),
-    "explorer": ("EXPLORER DO WINDOWS", ["explorer"]),
-    "cmd": ("PROMPT (CMD)", ["wineconsole", "cmd"]),
+    "winecfg": ("Configurar Wine", ["winecfg"]),
+    "regedit": ("Registro", ["regedit"]),
+    "taskmgr": ("Gerenciador de tarefas", ["taskmgr"]),
+    "control": ("Painel de controle", ["control"]),
+    "explorer": ("Explorer do Windows", ["explorer"]),
+    "cmd": ("Prompt (cmd)", ["wineconsole", "cmd"]),
 }
 
 
@@ -547,34 +547,34 @@ def system_checks() -> list[Check]:
     checks = []
     if DEMO:
         return [
-            Check("wine", "WINE", True, "wine-9.0 (demo)"),
-            Check("winetricks", "WINETRICKS", True, "20240105"),
-            Check("i386", "SUPORTE 32-BIT", True, "i386 ativo"),
-            Check("flatpak", "FLATPAK + FLATHUB", True, "flathub configurado"),
-            Check("vinegar", "VINEGAR (ROBLOX STUDIO)", True, "versao 1.8.1"),
-            Check("vulkan", "VULKAN / GPU", True, "AMD Radeon RX 6700 XT · radeon"),
+            Check("wine", "Wine", True, "wine-9.0 (demo)"),
+            Check("winetricks", "Winetricks", True, "20240105"),
+            Check("i386", "Suporte a 32 bits", True, "i386 ativo"),
+            Check("flatpak", "Flatpak e Flathub", True, "flathub configurado"),
+            Check("vinegar", "Vinegar (Roblox Studio)", True, "versão 1.8.1"),
+            Check("vulkan", "Vulkan e placa de vídeo", True, "AMD Radeon RX 6700 XT · radeon"),
         ]
     w = shutil.which("wine")
     ver = _run(["wine", "--version"])[1] if w else ""
-    checks.append(Check("wine", "WINE", bool(w), ver or "nao instalado", None if w else "wine"))
+    checks.append(Check("wine", "Wine", bool(w), ver or "não instalado", None if w else "wine"))
     wt = shutil.which("winetricks")
     wtv = _run(["winetricks", "--version"])[1].split()[0] if wt else ""
-    checks.append(Check("winetricks", "WINETRICKS", bool(wt), wtv or "nao instalado", None if wt else "wine"))
+    checks.append(Check("winetricks", "Winetricks", bool(wt), wtv or "não instalado", None if wt else "wine"))
     rc, arches = _run(["dpkg", "--print-foreign-architectures"])
     i386 = "i386" in arches.split()
-    checks.append(Check("i386", "SUPORTE 32-BIT", i386, "i386 ativo" if i386 else "desativado (apps 32-bit)",
+    checks.append(Check("i386", "Suporte a 32 bits", i386, "i386 ativo" if i386 else "desativado (apps 32-bit)",
                         None if i386 else "wine", optional=True))
     fp = bool(shutil.which("flatpak"))
     fh = fp and has_flathub()
-    checks.append(Check("flatpak", "FLATPAK + FLATHUB", fh,
-                        "flathub configurado" if fh else ("sem o repositorio Flathub" if fp else "nao instalado"),
+    checks.append(Check("flatpak", "Flatpak e Flathub", fh,
+                        "flathub configurado" if fh else ("sem o repositório Flathub" if fp else "não instalado"),
                         None if fh else "flatpak"))
     vin, vv = flatpak_info(VINEGAR_ID)
-    checks.append(Check("vinegar", "VINEGAR (ROBLOX STUDIO)", vin, f"versao {vv}" if vin else "nao instalado",
+    checks.append(Check("vinegar", "Vinegar (Roblox Studio)", vin, f"versão {vv}" if vin else "não instalado",
                         None if vin else "vinegar"))
     drv = vulkan_drivers()
     gpu = gpu_name()
-    checks.append(Check("vulkan", "VULKAN / GPU", bool(drv), f"{gpu} · {', '.join(drv) or 'sem driver Vulkan'}",
+    checks.append(Check("vulkan", "Vulkan e placa de vídeo", bool(drv), f"{gpu} · {', '.join(drv) or 'sem driver Vulkan'}",
                         None if drv else "vulkan"))
     return checks
 
@@ -654,13 +654,13 @@ def cmd_open_studio() -> Command:
 
 def cmd_vinegar_manager() -> Command:
     if DEMO:
-        return demo_command("Vinegar", ["vinegar: janela de configuracao aberta"], 1)
+        return demo_command("Vinegar", ["vinegar: janela de configuração aberta"], 1)
     return Command(["flatpak", "run", VINEGAR_ID], "abrir Vinegar", detached=True)
 
 
 def cmd_flatpak_update(app_id: str) -> Command:
     if DEMO:
-        return demo_command("atualizar", ["Procurando atualizacoes...", "Nada para atualizar."], 2)
+        return demo_command("atualizar", ["Procurando atualizações...", "Nada para atualizar."], 2)
     return Command(["flatpak", "update", "--user", "-y", "--noninteractive", app_id], f"atualizar {app_id}")
 
 

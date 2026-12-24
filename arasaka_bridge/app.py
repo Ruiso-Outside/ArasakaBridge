@@ -1,5 +1,5 @@
 """
-ARASAKA BRIDGE // interface (PySide6 / Qt 6).
+Ponte: interface (PySide6 / Qt 6).
 """
 from __future__ import annotations
 
@@ -7,406 +7,25 @@ import sys
 import time
 from pathlib import Path
 
-from PySide6.QtCore import (QObject, QPointF, QProcess, QProcessEnvironment, QRectF, QSize, Qt, QThread, QTimer,
-                            Signal)
-from PySide6.QtGui import (QAction, QColor, QFont, QFontDatabase, QIcon, QPainter, QPainterPath, QPen, QPixmap,
-                           QPolygonF, QTextCursor)
-from PySide6.QtSvg import QSvgRenderer
-from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
-                               QFileDialog, QFormLayout, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
-                               QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox, QPlainTextEdit,
-                               QPushButton, QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QToolButton,
-                               QVBoxLayout, QWidget)
+from PySide6.QtCore import QObject, QProcess, QProcessEnvironment, QSize, QThread, QTimer, Qt, Signal
+from PySide6.QtGui import QAction, QIcon, QTextCursor
+from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout,
+                               QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
+                               QMainWindow, QMenu, QMessageBox, QPlainTextEdit, QPushButton, QSizePolicy, QSplitter,
+                               QStackedWidget, QToolButton, QVBoxLayout, QWidget)
 
 from . import core
 from . import fx
+from .kit import (ACCENT, BG1, ERR, OK, BaseDialog, HeroBanner, Indicator, Page, Panel, SidebarBrand, StatusCard,
+                  button, fade, label, load_fonts, logo_pixmap, sized, stylesheet, toast_style)
 from .core import APP_NAME, VERSION, App, Command, Config, Container
 
-RED = QColor(227, 18, 31)
-RED_HI = QColor(255, 36, 54)
-BG0 = QColor(3, 3, 4)
-BG1 = QColor(8, 8, 10)
-BG2 = QColor(14, 14, 17)
-LINE = QColor(42, 42, 49)
-FG = QColor(236, 236, 240)
-MUTED = QColor(140, 140, 150)
-
-FONTS = {"ui": "Sans Serif", "mono": "Monospace", "brand": "Sans Serif"}
-
-
-# ================================================================ fontes e estilo
-def load_fonts():
-    fid = QFontDatabase.addApplicationFont(str(core.ASSETS / "cedge1.ttf"))
-    fams = set(QFontDatabase.families())
-    if fid >= 0:
-        FONTS["brand"] = QFontDatabase.applicationFontFamilies(fid)[0]
-    for cand in ["Rajdhani", "Bahnschrift", "Inter", "Cantarell", "DejaVu Sans"]:
-        if cand in fams:
-            FONTS["ui"] = cand
-            break
-    for cand in ["Share Tech Mono", "JetBrains Mono", "Consolas", "DejaVu Sans Mono", "Monospace"]:
-        if cand in fams:
-            FONTS["mono"] = cand
-            break
-
-
-def stylesheet() -> str:
-    ui, mono = FONTS["ui"], FONTS["mono"]
-    size = 15 if ui == "Rajdhani" else 13
-    return f"""
-* {{ font-family: "{ui}"; font-size: {size}px; color: #ececf0; outline: none; }}
-QMainWindow, QWidget#root, QDialog, QMessageBox {{ background: #070708; }}
-QWidget#page {{ background: transparent; }}
-QScrollArea, QScrollArea > QWidget > QWidget {{ background: transparent; border: none; }}
-
-QFrame#sidebar {{ background: #030304; border-right: 1px solid #2a0a0d; }}
-QPushButton#nav {{
-  text-align: left; padding: 13px 20px; border: none; border-left: 3px solid transparent;
-  color: #8c8c96; font-weight: 700; background: transparent;
-}}
-QPushButton#nav:hover {{ color: #ffffff; background: rgba(227,18,31,0.08); }}
-QPushButton#nav:checked {{ color: #ffffff; border-left: 3px solid #e3121f; background: rgba(227,18,31,0.16); }}
-
-QPushButton, QToolButton {{
-  background: #141418; border: 1px solid #2a2a31; padding: 9px 16px; font-weight: 700; color: #ececf0;
-}}
-QPushButton:hover, QToolButton:hover {{ border-color: #e3121f; background: #1f0a0d; color: #ffffff; }}
-QPushButton:pressed, QToolButton:pressed {{ background: #e3121f; }}
-QPushButton:disabled {{ color: #4a4a52; border-color: #1b1b20; background: #0c0c0e; }}
-QPushButton[kind="primary"] {{ background: #e3121f; border: 1px solid #ff2436; color: #ffffff; }}
-QPushButton[kind="primary"]:hover {{ background: #ff2436; }}
-QPushButton[kind="primary"]:disabled {{ background: #3a0a0e; border-color: #5a080e; color: #8c5a5e; }}
-QPushButton[kind="danger"] {{ background: #16050a; border-color: #5a080e; color: #ff3b47; }}
-QPushButton[kind="danger"]:hover {{ background: #e3121f; color: #ffffff; }}
-QPushButton[kind="ghost"] {{ background: transparent; border-color: transparent; color: #8c8c96; padding: 4px 10px; }}
-QPushButton[kind="ghost"]:hover {{ color: #ffffff; border-color: #e3121f; }}
-QToolButton::menu-indicator {{ image: none; width: 0; }}
-
-QLineEdit, QComboBox {{
-  background: #050506; border: 1px solid #2a2a31; padding: 8px 10px; selection-background-color: #e3121f;
-}}
-QLineEdit:focus, QComboBox:focus, QComboBox:on {{ border-color: #e3121f; }}
-QComboBox::drop-down {{ border: none; width: 26px; }}
-QComboBox::down-arrow {{ image: none; border-left: 5px solid transparent; border-right: 5px solid transparent;
-  border-top: 6px solid #e3121f; width: 0; height: 0; margin-right: 10px; }}
-QComboBox QAbstractItemView {{ background: #0a0a0c; border: 1px solid #e3121f; selection-background-color: #e3121f; }}
-
-QListWidget {{ background: #050506; border: 1px solid #1d1d22; }}
-QListWidget::item {{ padding: 10px 8px; border-left: 3px solid transparent; }}
-QListWidget::item:hover {{ background: rgba(227,18,31,0.10); }}
-QListWidget::item:selected {{ background: rgba(227,18,31,0.28); border-left: 3px solid #e3121f; color: #ffffff; }}
-QListWidget#grid::item {{ padding: 12px 4px; margin: 4px; border: 1px solid #1d1d22; background: #0b0b0e; }}
-QListWidget#grid::item:hover {{ border-color: #e3121f; background: #160709; }}
-QListWidget#grid::item:selected {{ border: 1px solid #ff2436; background: rgba(227,18,31,0.22); }}
-
-QScrollBar:vertical {{ background: transparent; width: 8px; margin: 0; }}
-QScrollBar::handle:vertical {{ background: #2e2e35; min-height: 30px; }}
-QScrollBar::handle:vertical:hover {{ background: #e3121f; }}
-QScrollBar:horizontal {{ background: transparent; height: 8px; }}
-QScrollBar::handle:horizontal {{ background: #2e2e35; min-width: 30px; }}
-QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; }}
-QScrollBar::add-page, QScrollBar::sub-page {{ background: none; }}
-
-QCheckBox {{ spacing: 10px; }}
-QCheckBox::indicator {{ width: 16px; height: 16px; border: 1px solid #4a4a52; background: #050506; }}
-QCheckBox::indicator:hover {{ border-color: #e3121f; }}
-QCheckBox::indicator:checked {{ background: #e3121f; border-color: #ff2436; }}
-
-QMenu {{ background: #0a0a0c; border: 1px solid #e3121f; padding: 4px; }}
-QMenu::item {{ padding: 8px 22px; }}
-QMenu::item:selected {{ background: rgba(227,18,31,0.32); }}
-QMenu::separator {{ height: 1px; background: #2a2a31; margin: 4px 8px; }}
-QToolTip {{ background: #000000; border: 1px solid #e3121f; color: #ececf0; padding: 6px; }}
-
-QLabel#muted {{ color: #8c8c96; }}
-QLabel#dim {{ color: #55555e; }}
-QLabel#red {{ color: #e3121f; font-weight: 700; }}
-QLabel#section {{ color: #e3121f; font-weight: 700; }}
-
-QPlainTextEdit#console {{
-  font-family: "{mono}"; font-size: 12px; background: #030304; border: none; color: #c9c9cf;
-  selection-background-color: #e3121f;
-}}
-QFrame#consoleBar {{ background: #050506; border-top: 1px solid #3a0a0f; border-bottom: 1px solid #16161a; }}
-QSplitter::handle {{ background: #120507; }}
-QDialogButtonBox QPushButton {{ min-width: 110px; }}
-"""
-
-
-def spaced(w: QWidget, px: float = 2.0, size: int | None = None, bold: bool = False, family: str | None = None):
-    f = w.font()
-    if family:
-        f.setFamily(family)
-    if size:
-        f.setPixelSize(size)
-    if bold:
-        f.setBold(True)
-    f.setLetterSpacing(QFont.AbsoluteSpacing, px)
-    w.setFont(f)
-    return w
-
-
-def label(text: str, obj: str | None = None, px: float = 1.0, size: int | None = None, bold=False, wrap=False):
-    lb = QLabel(text)
-    if obj:
-        lb.setObjectName(obj)
-    spaced(lb, px, size, bold)
-    lb.setWordWrap(wrap)
-    return lb
-
-
-def button(text: str, kind: str | None = None, slot=None, tip: str | None = None) -> QPushButton:
-    b = QPushButton(text)
-    if kind:
-        b.setProperty("kind", kind)
-    b.setCursor(Qt.PointingHandCursor)
-    spaced(b, 1.5)
-    if slot:
-        b.clicked.connect(lambda _checked=False, s=slot: s())
-    if tip:
-        b.setToolTip(tip)
-    return b
-
-
-def logo_pixmap(size: int, path: Path | None = None) -> QPixmap:
-    r = QSvgRenderer(str(path or core.ASSETS / "arasaka.svg"))
-    dpr = QApplication.instance().devicePixelRatio() if QApplication.instance() else 1
-    pm = QPixmap(int(size * dpr), int(size * dpr))
-    pm.fill(Qt.transparent)
-    p = QPainter(pm)
-    p.setRenderHint(QPainter.Antialiasing)
-    r.render(p)
-    p.end()
-    pm.setDevicePixelRatio(dpr)
-    return pm
-
-
-# ================================================================ widgets visuais
-class CutFrame(QFrame):
-    """Painel com cantos cortados e borda fina (estilo HUD)."""
-
-    def __init__(self, cut=14, border=LINE, fill=BG2, accent=True, parent=None):
-        super().__init__(parent)
-        self.cut, self.border, self.fill, self.accent = cut, border, fill, accent
-        self.setAttribute(Qt.WA_StyledBackground, False)
-
-    def set_border(self, c: QColor):
-        self.border = c
-        self.update()
-
-    def paintEvent(self, _e):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        w, h, c = self.width() - 1, self.height() - 1, self.cut
-        poly = QPolygonF([QPointF(c, 0.5), QPointF(w, 0.5), QPointF(w, h - c), QPointF(w - c, h),
-                          QPointF(0.5, h), QPointF(0.5, c)])
-        p.setBrush(self.fill)
-        p.setPen(QPen(self.border, 1))
-        p.drawPolygon(poly)
-        if self.accent:
-            p.setPen(QPen(RED, 2))
-            p.drawLine(QPointF(c, 1), QPointF(c + 34, 1))
-            p.drawLine(QPointF(w - c, h - 1), QPointF(w - c - 34, h - 1))
-
-
-class HudHeader(QWidget):
-    """Cabecalho de pagina: titulo na fonte da marca + subtitulo + linha vermelha."""
-
-    def __init__(self, title: str, subtitle: str = "", code: str = ""):
-        super().__init__()
-        self.title, self.subtitle, self.code = title, subtitle, code
-        self.setMinimumHeight(92)
-
-    def paintEvent(self, _e):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        f = QFont(FONTS["brand"])
-        f.setPixelSize(34)
-        f.setLetterSpacing(QFont.AbsoluteSpacing, 6)
-        p.setFont(f)
-        p.setPen(FG)
-        p.drawText(QRectF(0, 6, self.width(), 44), Qt.AlignLeft | Qt.AlignVCenter, self.title)
-        f2 = QFont(FONTS["ui"])
-        f2.setPixelSize(14)
-        f2.setLetterSpacing(QFont.AbsoluteSpacing, 1.5)
-        p.setFont(f2)
-        p.setPen(MUTED)
-        p.drawText(QRectF(2, 52, self.width(), 22), Qt.AlignLeft | Qt.AlignVCenter, self.subtitle)
-        if self.code:
-            f3 = QFont(FONTS["mono"])
-            f3.setPixelSize(11)
-            p.setFont(f3)
-            p.setPen(QColor(85, 85, 94))
-            p.drawText(QRectF(0, 10, self.width(), 18), Qt.AlignRight | Qt.AlignVCenter, self.code)
-        y = self.height() - 6
-        p.setPen(QPen(QColor(42, 10, 13), 1))
-        p.drawLine(0, y, self.width(), y)
-        p.setPen(QPen(RED, 3))
-        p.drawLine(0, y, 90, y)
-        p.setPen(QPen(RED, 1))
-        for i in range(6):
-            x = self.width() - 8 - i * 9
-            p.drawLine(x, y - 4, x - 4, y + 2)
-
-
-class Indicator(QWidget):
-    """Quadrado de status que pisca quando offline."""
-
-    def __init__(self, ok=True):
-        super().__init__()
-        self.ok = ok
-        self.phase = 0
-        self.setFixedSize(14, 14)
-        self.timer = QTimer(self)
-        self.timer.timeout.connect(self._tick)
-        self.timer.start(500)
-
-    def set_ok(self, ok):
-        self.ok = ok
-        self.update()
-
-    def _tick(self):
-        self.phase ^= 1
-        if not self.ok:
-            self.update()
-
-    def paintEvent(self, _e):
-        p = QPainter(self)
-        if self.ok:
-            p.fillRect(2, 2, 10, 10, FG)
-            p.setPen(QPen(RED, 1))
-            p.drawRect(0, 0, 13, 13)
-        else:
-            p.fillRect(2, 2, 10, 10, RED if self.phase else QColor(90, 8, 14))
-
-
-class StatusCard(CutFrame):
-    def __init__(self, check: core.Check, on_fix):
-        super().__init__(cut=12)
-        self.setMinimumHeight(104)
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(18, 14, 18, 14)
-        top = QHBoxLayout()
-        self.ind = Indicator(check.ok)
-        top.addWidget(self.ind)
-        t = label(check.title, px=2, bold=True)
-        top.addWidget(t)
-        top.addStretch()
-        state = label("ONLINE" if check.ok else ("OPCIONAL" if check.optional else "OFFLINE"),
-                      "muted" if check.ok else "red", px=2, size=12)
-        top.addWidget(state)
-        lay.addLayout(top)
-        d = label(check.detail, "muted", px=0.5, wrap=True)
-        lay.addWidget(d)
-        if not check.ok and check.action:
-            row = QHBoxLayout()
-            row.addStretch()
-            row.addWidget(button("INSTALAR" if check.key != "i386" else "ATIVAR", "primary",
-                                 lambda: on_fix(check.action)))
-            lay.addLayout(row)
-        else:
-            lay.addStretch()
-        self.set_border(LINE if check.ok else QColor(90, 8, 14))
-
-
-class HeroBanner(QWidget):
-    """Banner grande com logo, grade e titulo (pagina Roblox Studio)."""
-
-    def __init__(self, title: str, kicker: str):
-        super().__init__()
-        self.title, self.kicker = title, kicker
-        self.status = ""
-        self.ok = True
-        self.logo = logo_pixmap(150)
-        self.setMinimumHeight(210)
-
-    def set_status(self, text: str, ok: bool):
-        self.status, self.ok = text, ok
-        self.update()
-
-    def paintEvent(self, _e):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        w, h = self.width(), self.height()
-        path = QPainterPath()
-        c = 22
-        path.moveTo(c, 0)
-        path.lineTo(w, 0)
-        path.lineTo(w, h - c)
-        path.lineTo(w - c, h)
-        path.lineTo(0, h)
-        path.lineTo(0, c)
-        path.closeSubpath()
-        p.fillPath(path, QColor(10, 3, 5))
-        p.save()
-        p.setClipPath(path)
-        p.setPen(QPen(QColor(227, 18, 31, 26), 1))
-        for x in range(0, w, 32):
-            p.drawLine(x, 0, x, h)
-        for y in range(0, h, 32):
-            p.drawLine(0, y, w, y)
-        p.setOpacity(0.10)
-        big = logo_pixmap(420)
-        p.drawPixmap(w - 330, int(h / 2 - 210), big)
-        p.setOpacity(1)
-        p.restore()
-        p.setPen(QPen(QColor(227, 18, 31, 160), 1))
-        p.drawPath(path)
-        p.drawPixmap(36, int(h / 2 - 75), self.logo)
-        x0 = 220
-        f = QFont(FONTS["ui"])
-        f.setPixelSize(14)
-        f.setBold(True)
-        f.setLetterSpacing(QFont.AbsoluteSpacing, 4)
-        p.setFont(f)
-        p.setPen(RED)
-        p.drawText(QRectF(x0, h / 2 - 70, w - x0, 24), Qt.AlignLeft | Qt.AlignVCenter, self.kicker)
-        fb = QFont(FONTS["brand"])
-        fb.setPixelSize(46)
-        fb.setLetterSpacing(QFont.AbsoluteSpacing, 8)
-        p.setFont(fb)
-        p.setPen(FG)
-        p.drawText(QRectF(x0, h / 2 - 44, w - x0, 64), Qt.AlignLeft | Qt.AlignVCenter, self.title)
-        fs = QFont(FONTS["mono"])
-        fs.setPixelSize(13)
-        p.setFont(fs)
-        p.fillRect(QRectF(x0, h / 2 + 36, 10, 10), FG if self.ok else RED)
-        p.setPen(FG if self.ok else RED_HI)
-        p.drawText(QRectF(x0 + 20, h / 2 + 30, w - x0, 22), Qt.AlignLeft | Qt.AlignVCenter, self.status)
-
-
-class SidebarBrand(QWidget):
-    def __init__(self):
-        super().__init__()
-        self.setFixedHeight(150)
-        self.logo = logo_pixmap(64)
-
-    def paintEvent(self, _e):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        w = self.width()
-        p.drawPixmap(int(w / 2 - 32), 18, self.logo)
-        f = QFont(FONTS["brand"])
-        f.setPixelSize(22)
-        f.setLetterSpacing(QFont.AbsoluteSpacing, 5)
-        p.setFont(f)
-        p.setPen(FG)
-        p.drawText(QRectF(0, 88, w, 28), Qt.AlignCenter, "ARASAKA")
-        f2 = QFont(FONTS["ui"])
-        f2.setPixelSize(12)
-        f2.setBold(True)
-        f2.setLetterSpacing(QFont.AbsoluteSpacing, 6)
-        p.setFont(f2)
-        p.setPen(RED)
-        p.drawText(QRectF(0, 116, w, 18), Qt.AlignCenter, "BRIDGE")
-        p.setPen(QPen(QColor(42, 10, 13), 1))
-        p.drawLine(20, 146, w - 20, 146)
 
 
 # ================================================================ execucao de processos
 class Runner(QObject):
     """Fila de comandos. Comandos 'detached' (apps do usuario) saem da fila e
-    continuam rodando mesmo se o Bridge fechar; a saida vai para um log."""
+    continuam rodando mesmo se a Ponte fechar; a saida vai para um log."""
 
     line = Signal(str, str)          # texto, tipo: out | sys | err | ok
     busy = Signal(bool, str)
@@ -467,7 +86,7 @@ class Runner(QObject):
             return
         cmd = self.remaining.pop(0)
         stamp = time.strftime("%H:%M:%S")
-        self.emit(f"[{stamp}] >> {cmd.label.upper()}", "sys")
+        self.emit(f"[{stamp}] >> {cmd.label}", "sys")
         self.emit(f"$ {cmd.display()}", "dim")
         if cmd.detached:
             self._start_detached(cmd)
@@ -512,7 +131,7 @@ class Runner(QObject):
 
     def _error(self, err):
         if err == QProcess.FailedToStart and self.current:
-            self.emit(f"   !! nao foi possivel iniciar '{self.current.argv[0]}' (esta instalado?)", "err")
+            self.emit(f"   !! não foi possível iniciar '{self.current.argv[0]}' (esta instalado?)", "err")
             self._finish(127)
 
     def _finished(self, code, _status):
@@ -527,10 +146,10 @@ class Runner(QObject):
         label_ = self.current.label if self.current else ""
         self.current = None
         if code == 0:
-            self.emit(f"   ■ OK · {label_}", "ok")
+            self.emit(f"   ✓ pronto · {label_}", "ok")
             self._next()
         else:
-            self.emit(f"   !! FALHOU (codigo {code}) · {label_}", "err")
+            self.emit(f"   !! FALHOU (código {code}) · {label_}", "err")
             self.remaining = []
             cb, self.on_done = self.on_done, None
             if cb:
@@ -554,12 +173,12 @@ class Console(QWidget):
         bl.setContentsMargins(14, 4, 8, 4)
         self.dot = Indicator(True)
         bl.addWidget(self.dot)
-        self.title = label("TERMINAL // PRONTO", "muted", px=2, size=12, bold=True)
+        self.title = label("Terminal: pronto", "muted", size=14, bold=True)
         bl.addWidget(self.title)
         bl.addStretch()
-        bl.addWidget(button("PARAR", "ghost", runner.stop, "Interrompe a tarefa atual"))
-        bl.addWidget(button("LIMPAR", "ghost", lambda: self.text.clear()))
-        self.toggle_btn = button("RECOLHER", "ghost", self.toggle)
+        bl.addWidget(button("Parar", "ghost", runner.stop, "Interrompe a tarefa atual"))
+        bl.addWidget(button("Limpar", "ghost", lambda: self.text.clear()))
+        self.toggle_btn = button("Recolher", "ghost", self.toggle)
         bl.addWidget(self.toggle_btn)
         lay.addWidget(bar)
         self.text = QPlainTextEdit()
@@ -569,14 +188,14 @@ class Console(QWidget):
         lay.addWidget(self.text)
         runner.line.connect(self.append)
         runner.busy.connect(self.on_busy)
-        self.append(f"{APP_NAME} v{VERSION} // canal seguro estabelecido", "sys")
+        self.append(f"{APP_NAME} v{VERSION} · pronto", "sys")
         if core.DEMO:
-            self.append("MODO DEMONSTRACAO: nenhum comando real e executado", "err")
+            self.append("Modo demonstração: nenhum comando real é executado", "err")
 
-    COLORS = {"out": "#c9c9cf", "sys": "#ff3b47", "err": "#ff3b47", "ok": "#ececf0", "dim": "#55555e"}
+    COLORS = {"out": "#c0d3ce", "sys": ACCENT.name(), "err": ERR.name(), "ok": OK.name(), "dim": "#96b1b1"}
 
     def append(self, text: str, kind: str = "out"):
-        color = self.COLORS.get(kind, "#c9c9cf")
+        color = self.COLORS.get(kind, "#c0d3ce")
         esc = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
         weight = "700" if kind in ("sys", "ok") else "400"
         self.text.appendHtml(f'<span style="color:{color};font-weight:{weight};white-space:pre">{esc}</span>')
@@ -584,14 +203,14 @@ class Console(QWidget):
 
     def on_busy(self, busy: bool, what: str):
         self.dot.set_ok(not busy)
-        self.title.setText(f"TERMINAL // EXECUTANDO: {what.upper()}" if busy else "TERMINAL // PRONTO")
+        self.title.setText(f"Terminal: executando {what}" if busy else "Terminal: pronto")
         if busy and not self.text.isVisible():
             self.toggle()
 
     def toggle(self):
         vis = not self.text.isVisible()
         self.text.setVisible(vis)
-        self.toggle_btn.setText("RECOLHER" if vis else "EXPANDIR")
+        self.toggle_btn.setText("Recolher" if vis else "Expandir")
 
 
 class CheckWorker(QThread):
@@ -601,52 +220,29 @@ class CheckWorker(QThread):
         try:
             self.done.emit(core.system_checks())
         except Exception as e:  # noqa: BLE001
-            self.done.emit([core.Check("erro", "ERRO", False, str(e))])
+            self.done.emit([core.Check("erro", "Erro", False, str(e))])
 
 
 # ================================================================ dialogos
-class BaseDialog(QDialog):
-    def __init__(self, parent, title: str, subtitle: str = ""):
-        super().__init__(parent)
-        self.setWindowTitle(title)
-        self.setMinimumWidth(520)
-        self.lay = QVBoxLayout(self)
-        self.lay.setContentsMargins(26, 18, 26, 20)
-        self.lay.setSpacing(12)
-        self.lay.addWidget(HudHeader(title, subtitle))
-
-    def add_buttons(self, ok_text="CONFIRMAR"):
-        box = QDialogButtonBox()
-        ok = button(ok_text, "primary")
-        cancel = button("CANCELAR")
-        box.addButton(cancel, QDialogButtonBox.RejectRole)
-        box.addButton(ok, QDialogButtonBox.AcceptRole)
-        box.accepted.connect(self.accept)
-        box.rejected.connect(self.reject)
-        self.lay.addSpacing(6)
-        self.lay.addWidget(box)
-        return ok
-
-
 class NewContainerDialog(BaseDialog):
     def __init__(self, parent, cfg: Config, suggested=""):
-        super().__init__(parent, "NOVO CONTAINER", "Um ambiente Windows isolado para seus programas")
+        super().__init__(parent, "Novo container", "Um ambiente Windows isolado para seus programas")
         form = QFormLayout()
         form.setSpacing(12)
         self.name = QLineEdit(suggested or "Trabalho")
         self.name.setPlaceholderText("ex.: Ferramentas, Office, Jogos")
-        form.addRow(label("NOME", "muted", 2, bold=True), self.name)
+        form.addRow(label("Nome", "muted", bold=True), self.name)
         self.arch = QComboBox()
         self.arch.addItem("64-bit (recomendado)", "win64")
         self.arch.addItem("32-bit (apps muito antigos)", "win32")
-        form.addRow(label("ARQUITETURA", "muted", 2, bold=True), self.arch)
+        form.addRow(label("Arquitetura", "muted", bold=True), self.arch)
         self.lay.addLayout(form)
         self.rec = QCheckBox("Instalar componentes recomendados (DXVK, fontes, Visual C++, Windows 10)")
         self.rec.setChecked(cfg["fonts_new"])
         self.lay.addWidget(self.rec)
-        self.lay.addWidget(label("Os componentes sao baixados pelo Winetricks e podem levar alguns minutos.",
-                                 "dim", 0.5, wrap=True))
-        self.add_buttons("CRIAR CONTAINER")
+        self.lay.addWidget(label("Os componentes são baixados pelo Winetricks e podem levar alguns minutos.",
+                                 "dim", wrap=True))
+        self.add_buttons("Criar container")
 
     def values(self):
         verbs = [v for v, _d, rec in core.WINETRICKS_VERBS if rec] if self.rec.isChecked() else []
@@ -655,7 +251,7 @@ class NewContainerDialog(BaseDialog):
 
 class WinetricksDialog(BaseDialog):
     def __init__(self, parent, container: Container):
-        super().__init__(parent, "COMPONENTES", f"Winetricks no container {container.name}")
+        super().__init__(parent, "Componentes", f"Winetricks no container {container.name}")
         self.boxes = []
         grid = QGridLayout()
         grid.setVerticalSpacing(8)
@@ -667,9 +263,9 @@ class WinetricksDialog(BaseDialog):
             self.boxes.append(cb)
         self.lay.addLayout(grid)
         self.extra = QLineEdit()
-        self.extra.setPlaceholderText("outros verbos do winetricks, separados por espaco (ex.: vcrun2019 dotnet6)")
+        self.extra.setPlaceholderText("outros verbos do winetricks, separados por espaço (ex.: vcrun2019 dotnet6)")
         self.lay.addWidget(self.extra)
-        self.add_buttons("INSTALAR")
+        self.add_buttons("Instalar")
 
     def verbs(self):
         v = [cb.property("verb") for cb in self.boxes if cb.isChecked()]
@@ -680,7 +276,7 @@ class RunFileDialog(BaseDialog):
     NEW = "__new__"
 
     def __init__(self, parent, path: str, containers: list[Container], preselect: str = ""):
-        super().__init__(parent, "EXECUTAR ARQUIVO", Path(path).name)
+        super().__init__(parent, "Executar arquivo", Path(path).name)
         self.path = path
         form = QFormLayout()
         form.setSpacing(12)
@@ -692,74 +288,49 @@ class RunFileDialog(BaseDialog):
             i = self.combo.findData(preselect)
             if i >= 0:
                 self.combo.setCurrentIndex(i)
-        form.addRow(label("CONTAINER", "muted", 2, bold=True), self.combo)
+        form.addRow(label("Container", "muted", bold=True), self.combo)
         self.args = QLineEdit()
         self.args.setPlaceholderText("opcional")
-        form.addRow(label("ARGUMENTOS", "muted", 2, bold=True), self.args)
+        form.addRow(label("Argumentos", "muted", bold=True), self.args)
         self.lay.addLayout(form)
-        self.add_to_list = QCheckBox("Adicionar a lista de programas (para .exe portatil, sem instalador)")
+        self.add_to_list = QCheckBox("Adicionar a lista de programas (para .exe portátil, sem instalador)")
         is_installer = any(k in Path(path).name.lower() for k in ("setup", "install", "instal")) or \
             path.lower().endswith(".msi")
         self.add_to_list.setChecked(not is_installer)
         self.lay.addWidget(self.add_to_list)
-        self.add_buttons("EXECUTAR")
+        self.add_buttons("Executar")
 
 
 # ================================================================ paginas
-class Page(QWidget):
-    def __init__(self, win: "MainWindow", title: str, subtitle: str, code: str = ""):
-        super().__init__()
-        self.setObjectName("page")
-        self.win = win
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(0, 0, 0, 0)
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.NoFrame)
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        inner = QWidget()
-        inner.setObjectName("page")
-        self.lay = QVBoxLayout(inner)
-        self.lay.setContentsMargins(36, 26, 36, 26)
-        self.lay.setSpacing(16)
-        self.lay.addWidget(HudHeader(title, subtitle, code))
-        scroll.setWidget(inner)
-        outer.addWidget(scroll)
-
-    def refresh(self):
-        pass
-
-
 class DashboardPage(Page):
     def __init__(self, win):
-        super().__init__(win, "SYSTEM STATUS", "Ambiente de compatibilidade para programas Windows",
-                         "NODE://BRIDGE-0451")
+        super().__init__(win, "O que está instalado", "Ambiente de compatibilidade para programas Windows")
         self.grid = QGridLayout()
         self.grid.setSpacing(14)
         self.lay.addLayout(self.grid)
-        self.wait = label("VERIFICANDO SISTEMA...", "muted", 3, bold=True)
+        self.wait = label("Verificando sistema...", "muted", bold=True)
         self.grid.addWidget(self.wait, 0, 0)
 
         self.lay.addSpacing(6)
-        self.lay.addWidget(label("ACOES RAPIDAS", "section", 3))
+        self.lay.addWidget(label("Ações rápidas", "section"))
         row = QHBoxLayout()
         row.setSpacing(12)
-        row.addWidget(button("▶  ABRIR ROBLOX STUDIO", "primary", win.open_studio))
-        row.addWidget(button("EXECUTAR .EXE / .MSI", None, win.pick_and_run))
-        row.addWidget(button("NOVO CONTAINER", None, win.new_container))
-        row.addWidget(button("REVERIFICAR", "ghost", self.refresh))
+        row.addWidget(button("▶  Abrir Roblox Studio", "primary", win.open_studio))
+        row.addWidget(button("Executar .exe ou .msi", None, win.pick_and_run))
+        row.addWidget(button("Novo container", None, win.new_container))
+        row.addWidget(button("Verificar de novo", "ghost", self.refresh))
         row.addStretch()
         self.lay.addLayout(row)
 
-        info = CutFrame(cut=12, fill=QColor(10, 4, 6))
+        info = Panel(radius=14, fill=BG1)
         il = QVBoxLayout(info)
         il.setContentsMargins(20, 16, 20, 16)
-        il.addWidget(label("COMO FUNCIONA", "section", 3))
+        il.addWidget(label("Como funciona", "section"))
         il.addWidget(label(
-            "O Bridge usa o Wine para rodar programas Windows no Linux. Cada CONTAINER e um 'mini Windows' "
+            "A Ponte usa o Wine para rodar programas Windows no Linux. Cada container é um 'mini Windows' "
             "separado (C:\\, registro, programas). Instale o programa uma vez dentro de um container e depois "
-            "abra pela aba APLICATIVOS ou pelo menu do Zorin. Para o Roblox Studio o Bridge usa o Vinegar, "
-            "que aplica as correcoes especificas que o Studio precisa.", "muted", 0.3, wrap=True))
+            "abra pela aba Aplicativos ou pelo menu do Zorin. Para o Roblox Studio a Ponte usa o Vinegar, "
+            "que aplica as correções específicas que o Studio precisa.", "muted", wrap=True))
         self.lay.addWidget(info)
         self.lay.addStretch()
         self.worker = None
@@ -783,18 +354,18 @@ class DashboardPage(Page):
 
 class RobloxPage(Page):
     def __init__(self, win):
-        super().__init__(win, "ROBLOX STUDIO", "Desenvolvimento Roblox no Linux via Vinegar", "MODULE://RBX-STUDIO")
-        self.hero = HeroBanner("ROBLOX STUDIO", "ARASAKA BRIDGE  //  VINEGAR RUNTIME")
+        super().__init__(win, "Roblox Studio", "Desenvolvimento Roblox no Linux via Vinegar")
+        self.hero = HeroBanner("Roblox Studio", "Pelo Vinegar, direto no Linux")
         self.lay.addWidget(self.hero)
 
         row = QHBoxLayout()
         row.setSpacing(12)
-        self.btn_open = button("▶  ABRIR ROBLOX STUDIO", "primary", win.open_studio)
+        self.btn_open = button("▶  Abrir Roblox Studio", "primary", win.open_studio)
         self.btn_open.setMinimumHeight(48)
-        spaced(self.btn_open, 3, 16, True)
-        self.btn_install = button("INSTALAR VINEGAR + ROBLOX STUDIO", "primary", lambda: win.install_dep("vinegar"))
+        sized(self.btn_open, 18, True)
+        self.btn_install = button("Instalar Vinegar e Roblox Studio", "primary", lambda: win.install_dep("vinegar"))
         self.btn_install.setMinimumHeight(48)
-        spaced(self.btn_install, 3, 16, True)
+        sized(self.btn_install, 18, True)
         row.addWidget(self.btn_open, 2)
         row.addWidget(self.btn_install, 2)
         self.lay.addLayout(row)
@@ -802,14 +373,14 @@ class RobloxPage(Page):
         tools = QGridLayout()
         tools.setSpacing(10)
         self.tool_buttons = [
-            button("CONFIGURAR VINEGAR", None, lambda: win.runner.run([core.cmd_vinegar_manager()]),
-                   "Abre a janela do Vinegar (renderizador, FFlags, versao do Studio)"),
-            button("ATUALIZAR", None, lambda: win.runner.run([core.cmd_flatpak_update(core.VINEGAR_ID)],
+            button("Configurar Vinegar", None, lambda: win.runner.run([core.cmd_vinegar_manager()]),
+                   "Abre a janela do Vinegar (renderizador, FFlags, versão do Studio)"),
+            button("Atualizar", None, lambda: win.runner.run([core.cmd_flatpak_update(core.VINEGAR_ID)],
                                                             lambda ok: self.refresh())),
-            button("ENCERRAR STUDIO", None, lambda: win.runner.run([core.cmd_flatpak_kill(core.VINEGAR_ID)])),
-            button("PASTA DE DADOS", None, lambda: win.open_path(core.vinegar_data_dirs()["data"])),
-            button("PASTA DE CONFIG", None, lambda: win.open_path(core.vinegar_data_dirs()["config"])),
-            button("DESINSTALAR", "danger", self.uninstall),
+            button("Encerrar Studio", None, lambda: win.runner.run([core.cmd_flatpak_kill(core.VINEGAR_ID)])),
+            button("Pasta de dados", None, lambda: win.open_path(core.vinegar_data_dirs()["data"])),
+            button("Pasta de configuração", None, lambda: win.open_path(core.vinegar_data_dirs()["config"])),
+            button("Desinstalar", "danger", self.uninstall),
         ]
         for i, b in enumerate(self.tool_buttons):
             tools.addWidget(b, i // 3, i % 3)
@@ -817,28 +388,28 @@ class RobloxPage(Page):
 
         cols = QHBoxLayout()
         cols.setSpacing(14)
-        tips = CutFrame(cut=12)
+        tips = Panel(radius=14)
         tl = QVBoxLayout(tips)
         tl.setContentsMargins(20, 16, 20, 16)
-        tl.addWidget(label("DICAS DE OPERACAO", "section", 3))
+        tl.addWidget(label("Dicas", "section"))
         for t in [
-            "■  Primeira abertura: o Vinegar baixa o Studio e prepara o Wine (alguns minutos).",
-            "■  Login: o Studio abre o navegador; depois de entrar, ele volta sozinho para o Studio.",
-            "■  Tela preta ou travando? Em CONFIGURAR VINEGAR troque o renderizador (D3D11 / Vulkan).",
-            "■  Use os drivers Vulkan da sua GPU (veja SYSTEM STATUS).",
-            "■  Plugins e arquivos locais ficam em PASTA DE DADOS.",
+            "•  Primeira abertura: o Vinegar baixa o Studio e prepara o Wine (alguns minutos).",
+            "•  Login: o Studio abre o navegador; depois de entrar, ele volta sozinho para o Studio.",
+            "•  Tela preta ou travando? Em Configurar Vinegar troque o renderizador (D3D11 / Vulkan).",
+            "•  Use os drivers Vulkan da sua GPU (veja O que está instalado).",
+            "•  Plugins e arquivos locais ficam em Pasta de dados.",
         ]:
-            tl.addWidget(label(t, "muted", 0.3, wrap=True))
+            tl.addWidget(label(t, "muted", wrap=True))
         cols.addWidget(tips, 3)
 
-        warn = CutFrame(cut=12, border=QColor(90, 8, 14), fill=QColor(14, 4, 6))
+        warn = Panel(radius=14, border=fade(ERR, .6), fill=BG1)
         wl = QVBoxLayout(warn)
         wl.setContentsMargins(20, 16, 20, 16)
-        wl.addWidget(label("JOGAR ROBLOX", "section", 3))
+        wl.addWidget(label("Jogar Roblox", "section"))
         wl.addWidget(label(
             "O Roblox Player (jogos) bloqueia o Wine com o anti-cheat. Para jogar, use o Sober, que roda a "
-            "versao Android do Roblox no Linux.", "muted", 0.3, wrap=True))
-        self.btn_sober = button("INSTALAR SOBER", None, lambda: win.install_dep("sober"))
+            "versão Android do Roblox no Linux.", "muted", wrap=True))
+        self.btn_sober = button("Instalar Sober", None, lambda: win.install_dep("sober"))
         wl.addWidget(self.btn_sober)
         wl.addStretch()
         cols.addWidget(warn, 2)
@@ -851,23 +422,23 @@ class RobloxPage(Page):
         self.btn_install.setVisible(not ok)
         for b in self.tool_buttons:
             b.setEnabled(ok)
-        self.hero.set_status(f"VINEGAR {ver} · RUNTIME ONLINE" if ok else "VINEGAR NAO INSTALADO · OFFLINE", ok)
+        self.hero.set_status(f"Vinegar {ver} · pronto para usar" if ok else "Vinegar não instalado", ok)
         sober, _ = core.flatpak_info(core.SOBER_ID)
         try:
             self.btn_sober.clicked.disconnect()
         except (RuntimeError, TypeError):
             pass
         if sober:
-            self.btn_sober.setText("ABRIR SOBER")
+            self.btn_sober.setText("Abrir Sober")
             self.btn_sober.clicked.connect(
                 lambda: self.win.runner.run([Command(["flatpak", "run", core.SOBER_ID], "abrir Sober",
                                                      detached=True)]))
         else:
-            self.btn_sober.setText("INSTALAR SOBER")
+            self.btn_sober.setText("Instalar Sober")
             self.btn_sober.clicked.connect(lambda: self.win.install_dep("sober"))
 
     def uninstall(self):
-        if self.win.confirm("DESINSTALAR VINEGAR",
+        if self.win.confirm("Desinstalar Vinegar",
                             "Remover o Vinegar e o Roblox Studio deste computador?\n"
                             "Seus jogos/places publicados continuam na nuvem da Roblox."):
             self.win.runner.run([core.cmd_flatpak_uninstall(core.VINEGAR_ID)], lambda ok: self.refresh())
@@ -875,22 +446,22 @@ class RobloxPage(Page):
 
 class AppsPage(Page):
     def __init__(self, win):
-        super().__init__(win, "APLICATIVOS", "Containers Windows e programas instalados", "MODULE://WINE-CONTAINERS")
+        super().__init__(win, "Aplicativos", "Containers Windows e programas instalados")
         body = QHBoxLayout()
         body.setSpacing(16)
 
         left = QVBoxLayout()
-        left.addWidget(label("CONTAINERS", "section", 3))
+        left.addWidget(label("Containers", "section"))
         self.list = QListWidget()
         self.list.setFixedWidth(250)
         self.list.currentItemChanged.connect(lambda *_: self.show_container())
         left.addWidget(self.list, 1)
-        left.addWidget(button("+  NOVO CONTAINER", "primary", win.new_container))
+        left.addWidget(button("+  Novo container", "primary", win.new_container))
         body.addLayout(left)
 
         self.right = QStackedWidget()
         # vazio
-        empty = CutFrame(cut=16)
+        empty = Panel(radius=16)
         el = QVBoxLayout(empty)
         el.setContentsMargins(40, 40, 40, 40)
         el.addStretch()
@@ -898,13 +469,13 @@ class AppsPage(Page):
         lg.setPixmap(logo_pixmap(90))
         lg.setAlignment(Qt.AlignCenter)
         el.addWidget(lg)
-        t = label("NENHUM CONTAINER", None, 4, 20, True)
+        t = label("Nenhum container", None, 26, True)
         t.setAlignment(Qt.AlignCenter)
         el.addWidget(t)
-        d = label("Crie um container para instalar seus programas Windows.", "muted", 0.5)
+        d = label("Crie um container para instalar seus programas Windows.", "muted")
         d.setAlignment(Qt.AlignCenter)
         el.addWidget(d)
-        b = button("CRIAR PRIMEIRO CONTAINER", "primary", win.new_container)
+        b = button("Criar primeiro container", "primary", win.new_container)
         el.addWidget(b, 0, Qt.AlignCenter)
         el.addStretch()
         self.right.addWidget(empty)
@@ -914,21 +485,20 @@ class AppsPage(Page):
         dl = QVBoxLayout(det)
         dl.setContentsMargins(0, 0, 0, 0)
         dl.setSpacing(12)
-        self.c_title = label("", None, 3, 22, True)
+        self.c_title = label("", None, 28, True)
         dl.addWidget(self.c_title)
-        self.c_meta = label("", "muted", 0.5)
+        self.c_meta = label("", "muted")
         self.c_meta.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.c_meta.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         dl.addWidget(self.c_meta)
         bar = QHBoxLayout()
         bar.setSpacing(8)
-        bar.addWidget(button("INSTALAR PROGRAMA", "primary", self.install_program,
+        bar.addWidget(button("Instalar programa", "primary", self.install_program,
                              "Escolha o instalador .exe ou .msi"))
-        bar.addWidget(button("ADICIONAR .EXE", None, self.add_exe, "Adiciona um .exe que ja esta no container"))
-        bar.addWidget(button("COMPONENTES", None, self.winetricks, "Winetricks: DXVK, .NET, Visual C++..."))
+        bar.addWidget(button("Adicionar .exe", None, self.add_exe, "Adiciona um .exe que já esta no container"))
+        bar.addWidget(button("Componentes", None, self.winetricks, "Winetricks: DXVK, .NET, Visual C++..."))
         tools = QToolButton()
-        tools.setText("FERRAMENTAS ▾")
-        spaced(tools, 1.5)
+        tools.setText("Ferramentas ▾")
         tools.setPopupMode(QToolButton.InstantPopup)
         tools.setCursor(Qt.PointingHandCursor)
         m = QMenu(tools)
@@ -937,7 +507,7 @@ class AppsPage(Page):
             act.triggered.connect(lambda _=False, k=key: self.tool(k))
             m.addAction(act)
         m.addSeparator()
-        a_drive = QAction("ABRIR DISCO C:", m)
+        a_drive = QAction("Abrir disco C:", m)
         a_drive.triggered.connect(lambda: self.cur() and win.open_path(self.cur().drive_c))
         m.addAction(a_drive)
         tools.setMenu(m)
@@ -947,10 +517,10 @@ class AppsPage(Page):
         bar = QHBoxLayout()
         bar.setSpacing(8)
         bar.addStretch()
-        bar.addWidget(button("ENCERRAR TUDO", None, self.kill, "Fecha todos os programas deste container"))
-        bar.addWidget(button("EXCLUIR", "danger", self.delete))
+        bar.addWidget(button("Encerrar tudo", None, self.kill, "Fecha todos os programas deste container"))
+        bar.addWidget(button("Excluir", "danger", self.delete))
         dl.addLayout(bar)
-        dl.addWidget(label("PROGRAMAS", "section", 3))
+        dl.addWidget(label("Programas", "section"))
         self.grid = QListWidget()
         self.grid.setObjectName("grid")
         self.grid.setViewMode(QListWidget.IconMode)
@@ -966,12 +536,12 @@ class AppsPage(Page):
         self.grid.setContextMenuPolicy(Qt.CustomContextMenu)
         self.grid.customContextMenuRequested.connect(self.app_menu)
         dl.addWidget(self.grid, 1)
-        self.empty_apps = label("Nenhum programa ainda. Clique em INSTALAR PROGRAMA e escolha o instalador "
+        self.empty_apps = label("Nenhum programa ainda. Clique em Instalar programa e escolha o instalador "
                                 "(.exe/.msi). Programas instalados aparecem aqui automaticamente.",
-                                "muted", 0.3, wrap=True)
+                                "muted", wrap=True)
         dl.addWidget(self.empty_apps)
-        dl.addWidget(label("Dica: duplo clique abre o programa · botao direito cria atalho no menu do Zorin",
-                           "dim", 0.3))
+        dl.addWidget(label("Dica: duplo clique abre o programa · botão direito cria atalho no menu do Zorin",
+                           "dim"))
         self.right.addWidget(det)
         body.addWidget(self.right, 1)
         self.lay.addLayout(body, 1)
@@ -987,11 +557,10 @@ class AppsPage(Page):
         self.list.clear()
         cs = core.list_containers()
         for c in cs:
-            it = QListWidgetItem(QIcon(logo_pixmap(22)), c.name.upper())
+            it = QListWidgetItem(QIcon(logo_pixmap(22)), c.name)
             it.setData(Qt.UserRole, c.slug)
             f = it.font()
             f.setBold(True)
-            f.setLetterSpacing(QFont.AbsoluteSpacing, 1.5)
             it.setFont(f)
             self.list.addItem(it)
             if c.slug == keep:
@@ -1007,10 +576,10 @@ class AppsPage(Page):
             self.right.setCurrentIndex(0)
             return
         self.right.setCurrentIndex(1)
-        self.c_title.setText(c.name.upper())
-        state = "PRONTO" if c.initialized else "NAO INICIALIZADO"
-        self.c_meta.setText(f"{'64' if c.arch == 'win64' else '32'}-BIT  ·  {state}  ·  "
-                            f"{'DXVK' if c.meta.get('dxvk') else 'WINED3D'}  ·  {c.path}")
+        self.c_title.setText(c.name)
+        state = "Pronto" if c.initialized else "Não inicializado"
+        self.c_meta.setText(f"{'64' if c.arch == 'win64' else '32'} bits  ·  {state}  ·  "
+                            f"{'DXVK' if c.meta.get('dxvk') else 'Wined3d'}  ·  {c.path}")
         self.c_meta.setToolTip(str(c.path))
         self.grid.clear()
         apps = c.apps()
@@ -1056,18 +625,18 @@ class AppsPage(Page):
         if not a or not c:
             return
         m = QMenu(self)
-        m.addAction("EXECUTAR", lambda: self.launch_item(it))
+        m.addAction("Executar", lambda: self.launch_item(it))
         m.addSeparator()
-        m.addAction("CRIAR ATALHO NO MENU", lambda: self.shortcut(c, a, False))
-        m.addAction("CRIAR ATALHO NO MENU + AREA DE TRABALHO", lambda: self.shortcut(c, a, True))
-        m.addAction("ABRIR LOCAL DO ARQUIVO", lambda: self.win.open_path(Path(a.target).parent))
+        m.addAction("Criar atalho no menu", lambda: self.shortcut(c, a, False))
+        m.addAction("Criar atalho no menu e na área de trabalho", lambda: self.shortcut(c, a, True))
+        m.addAction("Abrir local do arquivo", lambda: self.win.open_path(Path(a.target).parent))
         m.addSeparator()
-        m.addAction("REMOVER DA LISTA", lambda: (c.remove_app(a.target), self.show_container()))
+        m.addAction("Remover da lista", lambda: (c.remove_app(a.target), self.show_container()))
         m.exec(self.grid.viewport().mapToGlobal(pos))
 
     def shortcut(self, c, a, desktop):
         p = core.create_shortcut(c, a, desktop)
-        self.win.console.append(f"   ■ atalho criado: {p}", "ok")
+        self.win.console.append(f"   ✓ atalho criado: {p}", "ok")
         self.win.toast(f"Atalho de {a.name} criado no menu")
 
     def install_program(self):
@@ -1110,49 +679,49 @@ class AppsPage(Page):
 
     def delete(self):
         c = self.cur()
-        if c and self.win.confirm("EXCLUIR CONTAINER",
+        if c and self.win.confirm("Excluir container",
                                   f"Excluir o container '{c.name}' e TODOS os programas instalados nele?\n"
-                                  f"{c.path}\n\nIsso nao pode ser desfeito."):
+                                  f"{c.path}\n\nIsso não pode ser desfeito."):
             self.win.runner.run([core.cmd_kill(self.win.cfg, c)],
                                 lambda ok: (core.delete_container(c), self.refresh()))
 
 
 class SettingsPage(Page):
     def __init__(self, win):
-        super().__init__(win, "CONFIGURACOES", "Preferencias do Bridge", f"BUILD://{VERSION}")
+        super().__init__(win, "Configurações", "Preferências da Ponte", f"versão {VERSION}")
         cfg = win.cfg
-        box = CutFrame(cut=12)
+        box = Panel(radius=14)
         form = QFormLayout(box)
         form.setContentsMargins(22, 20, 22, 20)
         form.setSpacing(14)
         self.wine = QLineEdit(cfg["wine"])
         self.wine.setPlaceholderText("wine")
         self.wine.editingFinished.connect(lambda: self._set("wine", self.wine.text().strip() or "wine"))
-        form.addRow(label("COMANDO DO WINE", "muted", 2, bold=True), self.wine)
+        form.addRow(label("Comando do Wine", "muted", bold=True), self.wine)
         self.wt = QLineEdit(cfg["winetricks"])
         self.wt.editingFinished.connect(lambda: self._set("winetricks", self.wt.text().strip() or "winetricks"))
-        form.addRow(label("WINETRICKS", "muted", 2, bold=True), self.wt)
-        for key, text in [("fonts_new", "Novos containers ja vem com DXVK, fontes, Visual C++ e modo Windows 10"),
+        form.addRow(label("Winetricks", "muted", bold=True), self.wt)
+        for key, text in [("fonts_new", "Novos containers já vem com DXVK, fontes, Visual C++ e modo Windows 10"),
                           ("esync", "Ativar esync/fsync (mais desempenho)"),
                           ("hide_wine_debug", "Esconder mensagens de debug do Wine no terminal"),
-                          ("show_console", "Mostrar o terminal ao abrir o Bridge")]:
+                          ("show_console", "Mostrar o terminal ao abrir a Ponte")]:
             cb = QCheckBox(text)
             cb.setChecked(bool(cfg[key]))
             cb.toggled.connect(lambda v, k=key: self._set(k, v))
             form.addRow("", cb)
         self.lay.addWidget(box)
         row = QHBoxLayout()
-        row.addWidget(button("PASTA DOS CONTAINERS", None, lambda: win.open_path(core.PREFIXES)))
-        row.addWidget(button("PASTA DE LOGS", None, lambda: win.open_path(core.LOGS)))
+        row.addWidget(button("Pasta dos containers", None, lambda: win.open_path(core.PREFIXES)))
+        row.addWidget(button("Pasta de logs", None, lambda: win.open_path(core.LOGS)))
         row.addStretch()
         self.lay.addLayout(row)
-        about = CutFrame(cut=12, fill=QColor(10, 4, 6))
+        about = Panel(radius=14, fill=BG1)
         al = QVBoxLayout(about)
         al.setContentsMargins(22, 18, 22, 18)
-        al.addWidget(label(f"{APP_NAME}  v{VERSION}", None, 3, 16, True))
+        al.addWidget(label(f"{APP_NAME}  v{VERSION}", None, 18, True))
         al.addWidget(label("Camada de compatibilidade Windows para Zorin OS. Usa Wine, Winetricks, DXVK e "
-                           "Vinegar (Roblox Studio). Arasaka e marca da CD PROJEKT RED; uso pessoal de fa.",
-                           "muted", 0.3, wrap=True))
+                           "Vinegar (Roblox Studio). Projeto pessoal.",
+                           "muted", wrap=True))
         self.lay.addWidget(about)
         self.lay.addStretch()
 
@@ -1193,22 +762,21 @@ class MainWindow(QMainWindow):
             "apps": AppsPage(self),
             "settings": SettingsPage(self),
         }
-        for i, (key, text) in enumerate([("dash", "PAINEL"), ("roblox", "ROBLOX STUDIO"),
-                                         ("apps", "APLICATIVOS"), ("settings", "CONFIGURACOES")]):
-            b = QPushButton(f"{i + 1:02d}   {text}")
+        for i, (key, text) in enumerate([("dash", "Painel"), ("roblox", "Roblox Studio"),
+                                         ("apps", "Aplicativos"), ("settings", "Configurações")]):
+            b = QPushButton(text)
             b.setObjectName("nav")
             b.setCheckable(True)
             b.setCursor(Qt.PointingHandCursor)
-            spaced(b, 2.5)
             b.clicked.connect(lambda _=False, k=key: self.go(k))
             self.nav.addButton(b, i)
             sl.addWidget(b)
             self.stack.addWidget(self.pages[key])
         sl.addStretch()
-        self.link = label("■  NETWATCH LINK", "muted", 1, 11, True)
+        self.link = label("Verificando", "muted", 14, True)
         self.link.setContentsMargins(20, 0, 0, 0)
         sl.addWidget(self.link)
-        ver = label(f"BRIDGE v{VERSION}{'  ·  DEMO' if core.DEMO else ''}", "dim", 2, 11)
+        ver = label(f"Versão {VERSION}{'  ·  demonstração' if core.DEMO else ''}", "dim", 14)
         ver.setContentsMargins(20, 0, 0, 0)
         sl.addWidget(ver)
         h.addWidget(side)
@@ -1228,7 +796,7 @@ class MainWindow(QMainWindow):
             self.console.toggle()
 
         self.toast_lbl = QLabel(self)
-        self.toast_lbl.setStyleSheet("background:#000; border:1px solid #e3121f; padding:10px 18px; color:#ececf0;")
+        self.toast_lbl.setStyleSheet(toast_style())
         self.toast_lbl.hide()
 
         self.go("dash")
@@ -1245,14 +813,13 @@ class MainWindow(QMainWindow):
             self.pages[key].refresh()
 
     def set_link_status(self, ok: bool):
-        self.link.setObjectName("muted" if ok else "red")
-        self.link.setText("■  NETWATCH LINK · ONLINE" if ok else "■  SISTEMA INCOMPLETO")
+        self.link.setObjectName("muted" if ok else "error")
+        self.link.setText("Tudo instalado" if ok else "Falta instalar algo")
         self.link.style().unpolish(self.link)
         self.link.style().polish(self.link)
 
     def toast(self, text: str):
         self.toast_lbl.setText(text)
-        spaced(self.toast_lbl, 1)
         self.toast_lbl.adjustSize()
         self.toast_lbl.move(self.width() - self.toast_lbl.width() - 24, 20)
         self.toast_lbl.raise_()
@@ -1264,16 +831,16 @@ class MainWindow(QMainWindow):
         mb.setWindowTitle(title)
         mb.setText(text)
         mb.setIcon(QMessageBox.Warning)
-        yes = mb.addButton("CONFIRMAR", QMessageBox.AcceptRole)
+        yes = mb.addButton("Confirmar", QMessageBox.AcceptRole)
         yes.setProperty("kind", "danger")
-        mb.addButton("CANCELAR", QMessageBox.RejectRole)
+        mb.addButton("Cancelar", QMessageBox.RejectRole)
         mb.exec()
         return mb.clickedButton() is yes
 
     def open_path(self, p: Path):
         p = Path(p)
         if not p.exists():
-            self.toast("Pasta ainda nao existe")
+            self.toast("Pasta ainda não existe")
             return
         self.runner.run([core.cmd_open_folder(p)])
 
@@ -1288,14 +855,14 @@ class MainWindow(QMainWindow):
         def done(ok):
             self.pages["dash"].refresh()
             self.pages["roblox"].refresh()
-            self.toast("Instalacao concluida" if ok else "A instalacao falhou: veja o terminal")
+            self.toast("Instalação concluida" if ok else "A instalação falhou: veja o terminal")
         self.runner.run(cmds, done)
 
     def open_studio(self):
         ok, _ = core.flatpak_info(core.VINEGAR_ID)
         if not ok:
             self.go("roblox")
-            if self.confirm("ROBLOX STUDIO", "O Vinegar (que roda o Roblox Studio) ainda nao esta instalado.\n"
+            if self.confirm("Roblox Studio", "O Vinegar (que roda o Roblox Studio) ainda não está instalado.\n"
                                              "Instalar agora pelo Flathub?"):
                 self.install_dep("vinegar")
             return
@@ -1363,8 +930,8 @@ def main(argv: list[str] | None = None):
     app.setWindowIcon(QIcon(str(core.ASSETS / "arasaka-bridge.svg")))
     open_file = next((a for a in argv[1:] if not a.startswith("-") and core.is_windows_file(a)), None)
     win = MainWindow(Config(), open_file)
-    # visual Cyberpunk (CRT, glitch, inicialização, barra de status); sem a tela de inicialização nas prévias
-    fx.install(win, name="ARASAKA BRIDGE", icon=core.ASSETS / "arasaka-bridge.svg", boot=not any(a.startswith("--screenshot=") for a in argv))
+    # lanterna, água e abertura; sem a abertura nas prévias
+    fx.install(win, name=APP_NAME, icon=core.ASSETS / "arasaka-bridge.svg", boot=not any(a.startswith("--screenshot=") for a in argv))
     win.show()
     QTimer.singleShot(0, lambda: win.splitter.setSizes([int(win.height() * 0.8), int(win.height() * 0.2)]))
     shot = next((a.split("=", 1)[1] for a in argv if a.startswith("--screenshot=")), None)
