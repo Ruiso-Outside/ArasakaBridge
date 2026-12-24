@@ -1,5 +1,7 @@
 # Apps do Windows
 
+> **Descontinuado.** Só serve no Linux e não recebe mais versões. Continua funcionando para quem já tem.
+
 Programas Windows no **Zorin OS**, com foco no **Roblox Studio**.
 
 O Apps do Windows é uma central de controle em cima de ferramentas que já funcionam bem no Linux:
