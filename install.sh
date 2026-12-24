@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # ============================================================
-#   Ponte: instalador para Zorin OS (17 / 18)
+#   Apps do Windows: instalador para Zorin OS (17 / 18)
 #   Programas Windows no Linux (Wine) + Roblox Studio (Vinegar)
 #
 #   Uso:  ./install.sh [opcoes]        (NAO rode com sudo)
 #     --sem-wine       nao instala Wine / Winetricks
 #     --sem-vinegar    nao instala o Vinegar (Roblox Studio)
-#     --nao-associar   nao abre .exe/.msi com a Ponte por padrao
+#     --nao-associar   nao abre .exe/.msi com o Apps do Windows por padrao
 #     -y               nao pede confirmacao
 # ============================================================
 set -uo pipefail
@@ -30,8 +30,8 @@ for a in "$@"; do
   esac
 done
 
-R=$'\e[38;2;240;143;168m'; RH=$'\e[38;2;255;143;122m'; W=$'\e[38;2;251;241;223m'
-G=$'\e[38;2;150;177;177m'; B=$'\e[1m'; N=$'\e[0m'
+R=$'\e[38;2;163;166;255m'; RH=$'\e[38;2;255;122;122m'; W=$'\e[38;2;241;241;246m'
+G=$'\e[38;2;129;130;152m'; B=$'\e[1m'; N=$'\e[0m'
 STEP=0
 step() { STEP=$((STEP + 1)); printf '\n%s%s[%02d]%s %s%s%s\n' "$R" "$B" "$STEP" "$N" "$W$B" "$*" "$N"; }
 ok()   { printf '     %s■%s %s\n' "$R" "$N" "$*"; }
@@ -39,7 +39,7 @@ info() { printf '     %s›%s %s\n' "$R" "$N" "$*"; }
 warn() { printf '     %s!! %s%s\n' "$RH" "$*" "$N"; }
 die()  { printf '\n%s!! %s%s\n' "$RH" "$*" "$N"; exit 1; }
 
-printf '\n%s%s   Ponte%s\n' "$R" "$B" "$N"
+printf '\n%s%s   Apps do Windows%s\n' "$R" "$B" "$N"
 printf '   %sProgramas Windows e Roblox Studio no Zorin OS%s\n' "$G" "$N"
 
 [ "$EUID" -eq 0 ] && die "Rode como seu usuario normal (sem sudo): ./install.sh"
@@ -100,7 +100,7 @@ find "$DATA/app" -name '__pycache__' -prune -exec rm -rf {} +
 mkdir -p "$BIN" "$APPS" "$ICONS"
 cat > "$BIN/$APP_ID" <<EOF
 #!/bin/sh
-# Ponte launcher
+# Apps do Windows launcher
 export PYTHONPATH="$DATA/app\${PYTHONPATH:+:\$PYTHONPATH}"
 exec "$DATA/venv/bin/python" -m arasaka_bridge "\$@"
 EOF
@@ -122,7 +122,7 @@ ok "comando: $BIN/$APP_ID"
 cat > "$APPS/$APP_ID.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Ponte
+Name=Apps do Windows
 GenericName=Programas Windows
 Comment=Rode programas Windows e o Roblox Studio no Linux
 Exec="$BIN/$APP_ID" %f
@@ -139,14 +139,14 @@ Name=Abrir Roblox Studio
 Exec="$BIN/$APP_ID" --studio
 EOF
 update-desktop-database -q "$APPS" 2>/dev/null
-ok "atalho no menu: Ponte (botao direito: Abrir Roblox Studio)"
+ok "atalho no menu: Apps do Windows (botao direito: Abrir Roblox Studio)"
 
 if [ "$DO_MIME" -eq 1 ] && command -v xdg-mime >/dev/null; then
   for m in application/x-ms-dos-executable application/x-msdownload application/vnd.microsoft.portable-executable \
            application/x-msi; do
     xdg-mime default "$APP_ID.desktop" "$m" 2>/dev/null
   done
-  ok "duplo clique em .exe/.msi abre na Ponte"
+  ok "duplo clique em .exe/.msi abre no Apps do Windows"
 fi
 
 # ---------------------------------------------------------------- Roblox Studio
@@ -168,6 +168,6 @@ if [ "$DO_VINEGAR" -eq 1 ]; then
 fi
 
 printf '\n%s%s ■ Pronto%s\n' "$R" "$B" "$N"
-printf '   %sAbra "Ponte" no menu do Zorin (ou rode: arasaka-bridge).%s\n' "$W" "$N"
+printf '   %sAbra "Apps do Windows" no menu do Zorin (ou rode: arasaka-bridge).%s\n' "$W" "$N"
 printf '   %sNa primeira abertura do Roblox Studio o Vinegar baixa o Studio (alguns minutos).%s\n' "$G" "$N"
 printf '   %sSe o Flatpak acabou de ser instalado, encerre a sessao e entre de novo.%s\n\n' "$G" "$N"

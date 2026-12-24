@@ -1,8 +1,8 @@
-# Ponte
+# Apps do Windows
 
 Programas Windows no **Zorin OS**, com foco no **Roblox Studio**.
 
-A Ponte é uma central de controle em cima de ferramentas que já funcionam bem no Linux:
+O Apps do Windows é uma central de controle em cima de ferramentas que já funcionam bem no Linux:
 
 | Peça | Para que serve |
 |---|---|
@@ -22,7 +22,7 @@ A Ponte é uma central de controle em cima de ferramentas que já funcionam bem 
 | **Configurações** | Comando do Wine, esync/fsync, componentes padrão para novos containers, logs |
 
 O terminal na parte de baixo mostra tudo o que está sendo executado. Os programas abertos continuam
-rodando mesmo se você fechar a Ponte. A saída deles fica em `~/.local/share/arasaka-bridge/logs`.
+rodando mesmo se você fechar o Apps do Windows. A saída deles fica em `~/.local/share/arasaka-bridge/logs`.
 
 ## Instalar
 
@@ -37,7 +37,7 @@ tar xzf ArasakaBridge.tar.gz && cd ArasakaBridge
 Rode **sem sudo**; ele pede a senha quando precisa. O instalador cuida de três coisas:
 - dependências do sistema (Qt), Wine com 32-bit e Winetricks;
 - o app num ambiente Python isolado (PySide6, cerca de 120 MB);
-- Flatpak, Flathub e o Vinegar, além de associar `.exe` e `.msi` à Ponte, para abrir com duplo clique.
+- Flatpak, Flathub e o Vinegar, além de associar `.exe` e `.msi` ao Apps do Windows, para abrir com duplo clique.
 
 | Opção | Efeito |
 |---|---|
@@ -47,7 +47,7 @@ Rode **sem sudo**; ele pede a senha quando precisa. O instalador cuida de três 
 
 ## Roblox Studio: primeiro uso
 
-1. Abra a **Ponte** e vá em **Roblox Studio**, depois clique em **Abrir Roblox Studio**.
+1. Abra o **Apps do Windows** e vá em **Roblox Studio**, depois clique em **Abrir Roblox Studio**.
    Também dá para clicar com o botão direito no ícone do menu e escolher *Abrir Roblox Studio*.
 2. Na primeira vez, o Vinegar baixa o Studio e prepara o Wine. Isso leva alguns minutos.
 3. No login, o Studio abre o navegador. Depois de entrar, ele volta sozinho para o Studio.
@@ -86,4 +86,4 @@ O comando acima remove só o app e mantém os containers. Para apagar também os
 `./uninstall.sh --tudo`.
 
 pessoal de fã. Roblox é marca da Roblox Corporation. Vinegar e Sober são projetos da comunidade
-VinegarHQ, e a Ponte só instala e abre os dois.
+VinegarHQ, e o Apps do Windows só instala e abre os dois.

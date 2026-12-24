@@ -1,5 +1,5 @@
 """
-Ponte: ponto de entrada.
+Apps do Windows: ponto de entrada.
 
   arasaka-bridge                      abre a interface
   arasaka-bridge arquivo.exe          abre a interface ja pedindo onde executar

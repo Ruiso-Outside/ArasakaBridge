@@ -1,5 +1,5 @@
 """
-Ponte: interface (PySide6 / Qt 6).
+Apps do Windows: interface (PySide6 / Qt 6).
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox,
 
 from . import core
 from . import fx
-from .kit import (ACCENT, BG1, ERR, OK, BaseDialog, HeroBanner, Indicator, Page, Panel, SidebarBrand, StatusCard,
+from .kit import (ACCENT_HI, BG1, ERR, OK, BaseDialog, HeroBanner, Indicator, Page, Panel, SidebarBrand, StatusCard,
                   button, fade, label, load_fonts, logo_pixmap, sized, stylesheet, toast_style)
 from .core import APP_NAME, VERSION, App, Command, Config, Container
 
@@ -25,7 +25,7 @@ from .core import APP_NAME, VERSION, App, Command, Config, Container
 # ================================================================ execucao de processos
 class Runner(QObject):
     """Fila de comandos. Comandos 'detached' (apps do usuario) saem da fila e
-    continuam rodando mesmo se a Ponte fechar; a saida vai para um log."""
+    continuam rodando mesmo se o Apps do Windows fechar; a saida vai para um log."""
 
     line = Signal(str, str)          # texto, tipo: out | sys | err | ok
     busy = Signal(bool, str)
@@ -192,10 +192,10 @@ class Console(QWidget):
         if core.DEMO:
             self.append("Modo demonstração: nenhum comando real é executado", "err")
 
-    COLORS = {"out": "#c0d3ce", "sys": ACCENT.name(), "err": ERR.name(), "ok": OK.name(), "dim": "#96b1b1"}
+    COLORS = {"out": "#a9aabd", "sys": ACCENT_HI.name(), "err": ERR.name(), "ok": OK.name(), "dim": "#818298"}
 
     def append(self, text: str, kind: str = "out"):
-        color = self.COLORS.get(kind, "#c0d3ce")
+        color = self.COLORS.get(kind, "#a9aabd")
         esc = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
         weight = "700" if kind in ("sys", "ok") else "400"
         self.text.appendHtml(f'<span style="color:{color};font-weight:{weight};white-space:pre">{esc}</span>')
@@ -322,14 +322,14 @@ class DashboardPage(Page):
         row.addStretch()
         self.lay.addLayout(row)
 
-        info = Panel(radius=14, fill=BG1)
+        info = Panel(radius=8, fill=BG1)
         il = QVBoxLayout(info)
         il.setContentsMargins(20, 16, 20, 16)
         il.addWidget(label("Como funciona", "section"))
         il.addWidget(label(
-            "A Ponte usa o Wine para rodar programas Windows no Linux. Cada container é um 'mini Windows' "
+            "O Apps do Windows usa o Wine para rodar programas Windows no Linux. Cada container é um 'mini Windows' "
             "separado (C:\\, registro, programas). Instale o programa uma vez dentro de um container e depois "
-            "abra pela aba Aplicativos ou pelo menu do Zorin. Para o Roblox Studio a Ponte usa o Vinegar, "
+            "abra pela aba Aplicativos ou pelo menu do Zorin. Para o Roblox Studio o Apps do Windows usa o Vinegar, "
             "que aplica as correções específicas que o Studio precisa.", "muted", wrap=True))
         self.lay.addWidget(info)
         self.lay.addStretch()
@@ -388,7 +388,7 @@ class RobloxPage(Page):
 
         cols = QHBoxLayout()
         cols.setSpacing(14)
-        tips = Panel(radius=14)
+        tips = Panel(radius=8)
         tl = QVBoxLayout(tips)
         tl.setContentsMargins(20, 16, 20, 16)
         tl.addWidget(label("Dicas", "section"))
@@ -402,7 +402,7 @@ class RobloxPage(Page):
             tl.addWidget(label(t, "muted", wrap=True))
         cols.addWidget(tips, 3)
 
-        warn = Panel(radius=14, border=fade(ERR, .6), fill=BG1)
+        warn = Panel(radius=8, border=fade(ERR, .6), fill=BG1)
         wl = QVBoxLayout(warn)
         wl.setContentsMargins(20, 16, 20, 16)
         wl.addWidget(label("Jogar Roblox", "section"))
@@ -461,7 +461,7 @@ class AppsPage(Page):
 
         self.right = QStackedWidget()
         # vazio
-        empty = Panel(radius=16)
+        empty = Panel(radius=8)
         el = QVBoxLayout(empty)
         el.setContentsMargins(40, 40, 40, 40)
         el.addStretch()
@@ -688,9 +688,9 @@ class AppsPage(Page):
 
 class SettingsPage(Page):
     def __init__(self, win):
-        super().__init__(win, "Configurações", "Preferências da Ponte", f"versão {VERSION}")
+        super().__init__(win, "Configurações", "Preferências do Apps do Windows", f"versão {VERSION}")
         cfg = win.cfg
-        box = Panel(radius=14)
+        box = Panel(radius=8)
         form = QFormLayout(box)
         form.setContentsMargins(22, 20, 22, 20)
         form.setSpacing(14)
@@ -704,7 +704,7 @@ class SettingsPage(Page):
         for key, text in [("fonts_new", "Novos containers já vem com DXVK, fontes, Visual C++ e modo Windows 10"),
                           ("esync", "Ativar esync/fsync (mais desempenho)"),
                           ("hide_wine_debug", "Esconder mensagens de debug do Wine no terminal"),
-                          ("show_console", "Mostrar o terminal ao abrir a Ponte")]:
+                          ("show_console", "Mostrar o terminal ao abrir o Apps do Windows")]:
             cb = QCheckBox(text)
             cb.setChecked(bool(cfg[key]))
             cb.toggled.connect(lambda v, k=key: self._set(k, v))
@@ -715,7 +715,7 @@ class SettingsPage(Page):
         row.addWidget(button("Pasta de logs", None, lambda: win.open_path(core.LOGS)))
         row.addStretch()
         self.lay.addLayout(row)
-        about = Panel(radius=14, fill=BG1)
+        about = Panel(radius=8, fill=BG1)
         al = QVBoxLayout(about)
         al.setContentsMargins(22, 18, 22, 18)
         al.addWidget(label(f"{APP_NAME}  v{VERSION}", None, 18, True))
@@ -930,7 +930,7 @@ def main(argv: list[str] | None = None):
     app.setWindowIcon(QIcon(str(core.ASSETS / "arasaka-bridge.svg")))
     open_file = next((a for a in argv[1:] if not a.startswith("-") and core.is_windows_file(a)), None)
     win = MainWindow(Config(), open_file)
-    # lanterna, água e abertura; sem a abertura nas prévias
+    # rodapé, movimento e abertura; sem a abertura nas prévias
     fx.install(win, name=APP_NAME, icon=core.ASSETS / "arasaka-bridge.svg", boot=not any(a.startswith("--screenshot=") for a in argv))
     win.show()
     QTimer.singleShot(0, lambda: win.splitter.setSizes([int(win.height() * 0.8), int(win.height() * 0.2)]))

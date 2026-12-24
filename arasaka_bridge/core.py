@@ -1,5 +1,5 @@
 """
-Ponte: nucleo.
+Apps do Windows: nucleo.
 
 Tudo que nao e interface: configuracao, containers Wine (prefixos),
 descoberta de programas, montagem de comandos, checagem do sistema e
@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 APP_ID = "arasaka-bridge"
-APP_NAME = "Ponte"
+APP_NAME = "Apps do Windows"
 VERSION = "1.0.0"
 
 # Modo demonstracao: roda a interface sem Wine (ex.: no Windows, para testes).
